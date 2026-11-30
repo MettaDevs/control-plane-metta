@@ -6,6 +6,7 @@ import {
     portalAccessConsoleRoutes,
 } from './customers/index.console.ts';
 import {
+    aiUsageConsoleRoutes,
     environmentOperationConsoleRoutes,
     runtimeHostConsoleRoutes,
 } from './environments/index.console.ts';
@@ -31,6 +32,7 @@ export function consoleRouter(config: Config) {
         ...portalAccessConsoleRoutes(config, session),
         ...runtimeHostConsoleRoutes(session),
         ...environmentOperationConsoleRoutes(session),
+        ...aiUsageConsoleRoutes(session),
     };
 }
 

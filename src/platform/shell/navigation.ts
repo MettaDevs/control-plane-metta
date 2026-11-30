@@ -55,6 +55,11 @@ export const navigation: NavigationGroup[] = [
                 label: 'Daftar host runtime',
                 href: '/runtime-hosts',
             },
+            {
+                id: 'ai-usage',
+                label: 'Penggunaan AI',
+                href: '/ai-usage',
+            },
         ],
     },
     {

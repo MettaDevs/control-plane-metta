@@ -65,6 +65,9 @@ const environmentSchema = z.object({
         .min(1)
         .max(3650)
         .default(30),
+    // Signing secret HMAC-SHA256 untuk webhook laporan penggunaan AI dari ai-runtime-metta.
+    // Kosong berarti endpoint menolak semua kiriman.
+    AI_USAGE_WEBHOOK_SECRET: z.string().min(16).optional(),
 });
 
 export type SsoSettings = {
