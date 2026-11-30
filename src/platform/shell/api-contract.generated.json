@@ -498,5 +498,12 @@
                 "successStatus": 201
             }
         }
+    },
+    "getAiUsageSummary": {
+        "~orpc": {
+            "errorMap": {},
+            "meta": {},
+            "route": { "method": "GET", "path": "/api/v1/ai-usage" }
+        }
     }
 }

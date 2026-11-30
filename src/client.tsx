@@ -5,6 +5,7 @@ import { page as customersCustomerCustomerPage } from './customers/customer/cust
 import { page as customersCustomerCustomersPage } from './customers/customer/customers.console.page.tsx';
 import { page as customersEntitlementModulesPage } from './customers/entitlement/modules.console.page.tsx';
 import { page as customersPackageModuleGroupsPage } from './customers/package/module-groups.console.page.tsx';
+import { page as environmentsAiUsageAiUsagePage } from './environments/ai-usage/ai-usage.console.page.tsx';
 import { page as environmentsRuntimeHostRuntimeHostsPage } from './environments/runtime-host/runtime-hosts.console.page.tsx';
 import { page as platformOperatorIdentityInvitationInvitationPage } from './platform/operator-identity/invitation/invitation.console.page.tsx';
 import { page as platformOperatorIdentityInvitationOperatorsPage } from './platform/operator-identity/invitation/operators.console.page.tsx';
@@ -47,6 +48,13 @@ const customersPackageModuleGroupsRoute = createRoute({
     path: customersPackageModuleGroupsPage.path,
     component: customersPackageModuleGroupsPage.component,
     staticData: { title: customersPackageModuleGroupsPage.title },
+});
+
+const environmentsAiUsageAiUsageRoute = createRoute({
+    getParentRoute: () => appLayoutRoute,
+    path: environmentsAiUsageAiUsagePage.path,
+    component: environmentsAiUsageAiUsagePage.component,
+    staticData: { title: environmentsAiUsageAiUsagePage.title },
 });
 
 const environmentsRuntimeHostRuntimeHostsRoute = createRoute({
@@ -112,6 +120,7 @@ const routeTree = rootRoute.addChildren([
         customersCustomerCustomersRoute,
         customersEntitlementModulesRoute,
         customersPackageModuleGroupsRoute,
+        environmentsAiUsageAiUsageRoute,
         environmentsRuntimeHostRuntimeHostsRoute,
         platformOperatorIdentityInvitationOperatorsRoute,
         releasesReleasesRoute,
