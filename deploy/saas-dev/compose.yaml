@@ -84,9 +84,10 @@ services:
       ops-db: { condition: service_healthy }
       cp-agent: { condition: service_started }
   ops-ai:
-    image: metta-saas-dev/ai-runtime:${AI_TAG:-490c443}
+    image: metta-saas-dev/ai-runtime:${AI_TAG:-93d9452}
     restart: unless-stopped
     env_file: secrets/ai.env
+    volumes: [ai-state:/app/data/state]
     healthcheck:
       test: [CMD-SHELL, curl -fsS http://127.0.0.1:8200/up >/dev/null]
       interval: 10s
@@ -100,3 +101,4 @@ networks:
 volumes:
   cp-db:
   ops-db:
+  ai-state:
