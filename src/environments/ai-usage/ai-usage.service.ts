@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { Bind, Database } from '../../platform/database/index.ts';
-import type { AiUsageRecordInput } from './ai-usage.schema.ts';
+import {
+    aiFeedbackRatingSchema,
+    type AiFeedbackRecordInput,
+    type AiUsageRecordInput,
+} from './ai-usage.schema.ts';
 
 const usageSummaryRowSchema = z.object({
     tenant_id: z.string().nullable(),
@@ -117,5 +121,158 @@ export async function summarizeAiUsage(
             0,
         ),
         breakdown,
+    };
+}
+
+const feedbackCountRowSchema = z.object({
+    thumbs_up: z.coerce.number().int(),
+    thumbs_down: z.coerce.number().int(),
+});
+
+const feedbackItemRowSchema = z.object({
+    id: z.string(),
+    session_id: z.string(),
+    message_key: z.string(),
+    rating: aiFeedbackRatingSchema,
+    tenant_id: z.string().nullable(),
+    environment_id: z.string().nullable(),
+    user_id: z.string().nullable(),
+    user_name: z.string().nullable(),
+    model: z.string(),
+    prompt_text: z.string().nullable(),
+    assistant_text: z.string().nullable(),
+    screen_path: z.string().nullable(),
+    updated_at: z.coerce.string(),
+});
+
+export type AiFeedbackItemRow = z.output<typeof feedbackItemRowSchema>;
+
+/** Menyimpan atau memperbarui penilaian 👍/👎 pengguna per pesan asisten CoMetta. */
+export async function recordAiFeedback(
+    db: Database,
+    input: AiFeedbackRecordInput,
+): Promise<{ id: string }> {
+    const id = Bun.randomUUIDv7();
+    const saved = await db.one(
+        z.object({ id: z.string() }),
+        `insert into ai_feedback_events (
+            id,
+            session_id,
+            message_key,
+            rating,
+            tenant_id,
+            environment_id,
+            user_id,
+            user_name,
+            model,
+            prompt_text,
+            assistant_text,
+            screen_path,
+            updated_at
+        ) values (
+            $1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now()
+        )
+        on conflict (session_id, message_key) do update set
+            rating = excluded.rating,
+            user_name = coalesce(excluded.user_name, ai_feedback_events.user_name),
+            prompt_text = coalesce(excluded.prompt_text, ai_feedback_events.prompt_text),
+            assistant_text = coalesce(excluded.assistant_text, ai_feedback_events.assistant_text),
+            screen_path = coalesce(excluded.screen_path, ai_feedback_events.screen_path),
+            updated_at = now()
+        returning id`,
+        [
+            id,
+            input.session_id,
+            input.message_key,
+            input.rating,
+            input.tenant_id ?? null,
+            input.environment_id ?? null,
+            input.user_id ?? null,
+            input.user_name ?? null,
+            input.model,
+            input.prompt_text ?? null,
+            input.assistant_text ?? null,
+            input.screen_path ?? null,
+        ],
+    );
+    return { id: saved?.id ?? id };
+}
+
+export async function summarizeAiFeedback(
+    db: Database,
+    filter: {
+        tenantId?: string;
+        rating?: 'up' | 'down';
+        limit?: number;
+    },
+): Promise<{
+    thumbs_up: number;
+    thumbs_down: number;
+    total_feedback: number;
+    satisfaction_pct: number | null;
+    items: AiFeedbackItemRow[];
+}> {
+    const countConditions: string[] = [];
+    const countParams: Bind[] = [];
+    if (filter.tenantId) {
+        countParams.push(filter.tenantId);
+        countConditions.push(`tenant_id = $${countParams.length}`);
+    }
+    const countWhere = countConditions.length
+        ? `where ${countConditions.join(' and ')}`
+        : '';
+    const counts = await db.one(
+        feedbackCountRowSchema,
+        `select
+            count(*) filter (where rating = 'up')::integer as thumbs_up,
+            count(*) filter (where rating = 'down')::integer as thumbs_down
+         from ai_feedback_events
+         ${countWhere}`,
+        countParams,
+    );
+    const thumbsUp = counts?.thumbs_up ?? 0;
+    const thumbsDown = counts?.thumbs_down ?? 0;
+    const total = thumbsUp + thumbsDown;
+
+    const listConditions = [...countConditions];
+    const listParams = [...countParams];
+    if (filter.rating) {
+        listParams.push(filter.rating);
+        listConditions.push(`rating = $${listParams.length}`);
+    }
+    listParams.push(filter.limit ?? 50);
+    const listWhere = listConditions.length
+        ? `where ${listConditions.join(' and ')}`
+        : '';
+    const items = await db.rows(
+        feedbackItemRowSchema,
+        `select
+            id::text as id,
+            session_id,
+            message_key,
+            rating,
+            tenant_id,
+            environment_id,
+            user_id,
+            user_name,
+            model,
+            prompt_text,
+            assistant_text,
+            screen_path,
+            updated_at::text as updated_at
+         from ai_feedback_events
+         ${listWhere}
+         order by updated_at desc
+         limit $${listParams.length}::integer`,
+        listParams,
+    );
+
+    return {
+        thumbs_up: thumbsUp,
+        thumbs_down: thumbsDown,
+        total_feedback: total,
+        satisfaction_pct:
+            total > 0 ? Math.round((thumbsUp / total) * 1000) / 10 : null,
+        items,
     };
 }

@@ -505,5 +505,12 @@
             "meta": {},
             "route": { "method": "GET", "path": "/api/v1/ai-usage" }
         }
+    },
+    "getAiFeedbackSummary": {
+        "~orpc": {
+            "errorMap": {},
+            "meta": {},
+            "route": { "method": "GET", "path": "/api/v1/ai-feedback" }
+        }
     }
 }

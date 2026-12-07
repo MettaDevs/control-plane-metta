@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+    aiFeedbackRecordSchema,
     aiUsageRecordSchema,
     signAiUsagePayload,
     verifyAiUsageSignature,
@@ -53,6 +54,27 @@ describe('ai-usage webhook contract', () => {
             expect(parsed.data.tenant_id).toBe('klinik-contoh');
             expect(parsed.data.environment_id).toBe('demo');
             expect(parsed.data.usage.raw_cost_usd).toBe(0.0000648545);
+        }
+    });
+
+    test('parses CoMetta feedback payload', () => {
+        const parsed = aiFeedbackRecordSchema.safeParse({
+            session_id: 'aeafe1ad-136d-4d9a-8e73-9d5b0290667c',
+            message_key: 'a:0',
+            rating: 'down',
+            tenant_id: 'klinik-contoh',
+            environment_id: 'production',
+            user_id: 'user-01',
+            user_name: 'Sinta',
+            model: 'tencent/hy4-flash',
+            prompt_text: 'Ringkas omzet hari ini',
+            assistant_text: 'Maaf data belum tersedia',
+            screen_path: '/billing/payments',
+        });
+        expect(parsed.success).toBe(true);
+        if (parsed.success) {
+            expect(parsed.data.rating).toBe('down');
+            expect(parsed.data.message_key).toBe('a:0');
         }
     });
 });
