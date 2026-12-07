@@ -20,7 +20,9 @@
         "check:boundaries": "bun scripts/check-boundaries.ts",
         "check:generated": "bun scripts/generate-client.ts --check",
         "migrate": "bun src/migrate.ts",
-        "cli": "bun src/cli.ts"
+        "cli": "bun src/cli.ts",
+        "worktrees:prune": "bun scripts/prune-worktrees.ts",
+        "worktrees:prune:dry": "bun scripts/prune-worktrees.ts --dry-run"
     },
     "dependencies": {
         "@control-plane-metta/ui": "workspace:*",
