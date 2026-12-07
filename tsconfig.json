@@ -22,6 +22,10 @@
         "test/**/*.ts"
     ],
     "exclude": [
+        ".worktrees",
+        ".claude",
+        "dist",
+        "node_modules",
         "src/portal-client.tsx",
         "src/**/*.portal.page.tsx",
         "src/platform/shell/*.portal.ts",

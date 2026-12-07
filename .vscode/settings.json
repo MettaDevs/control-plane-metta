@@ -18,5 +18,15 @@
     },
     "[markdown]": {
         "editor.formatOnSave": false
+    },
+    "files.watcherExclude": {
+        "**/.worktrees/**": true,
+        "**/.claude/worktrees/**": true,
+        "**/dist/**": true
+    },
+    "search.exclude": {
+        "**/.worktrees/**": true,
+        "**/.claude/worktrees/**": true,
+        "**/dist/**": true
     }
 }

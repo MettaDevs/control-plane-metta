@@ -1,0 +1,5 @@
+.worktrees/
+.claude/
+dist/
+coverage/
+node_modules/
