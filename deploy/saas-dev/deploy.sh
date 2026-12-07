@@ -41,9 +41,14 @@ docker build -q -t "metta-saas-dev/control-plane:$cp_tag" src/control-plane >/de
 docker build -q --build-arg "RELEASE=$(printf %s "$ops_ref" | tr / -)-$ops_tag" -t "metta-saas-dev/operations:$ops_tag" src/operations >/dev/null
 echo "image dibangun"
 
+ai_tag=${AI_TAG:-$(awk -F= '$1=="AI_TAG"{val=$2} END{print val}' .env 2>/dev/null || true)}
+
 install -m 644 src/control-plane/deploy/saas-dev/compose.yaml compose.yaml
 install -m 755 src/control-plane/deploy/saas-dev/deploy.sh deploy.sh
-printf 'CP_TAG=%s\nOPS_TAG=%s\n' "$cp_tag" "$ops_tag" >.env
+{
+    printf 'CP_TAG=%s\nOPS_TAG=%s\n' "$cp_tag" "$ops_tag"
+    if [ -n "$ai_tag" ]; then printf 'AI_TAG=%s\n' "$ai_tag"; fi
+} >.env
 
 docker compose up -d --wait cp-db ops-db
 docker compose run --rm --no-deps cp-console bun dist/migrate.js

@@ -90,7 +90,7 @@ services:
       ops-db: { condition: service_healthy }
       cp-agent: { condition: service_started }
   ops-ai:
-    image: metta-saas-dev/ai-runtime:${AI_TAG:-93d9452}
+    image: metta-saas-dev/ai-runtime:${AI_TAG:-0694376}
     restart: unless-stopped
     env_file: secrets/ai.env
     volumes: [ai-state:/app/data/state]
