@@ -104,5 +104,76 @@ describe.skipIf(!process.env.DB_HOST)('ai-usage routes', () => {
             model: 'tencent/hy4-flash',
             turns: 1,
         });
+
+        const fbPayload = {
+            session_id: payload.session_id,
+            message_key: 'a:0',
+            rating: 'up' as const,
+            tenant_id: payload.tenant_id,
+            environment_id: 'production',
+            user_id: 'user-1',
+            user_name: 'Sinta',
+            model: 'tencent/hy4-flash',
+            prompt_text: 'Berapa omzet hari ini?',
+            assistant_text: 'Total Rp 500.000.',
+            screen_path: '/billing/payments',
+        };
+        const fbRaw = new TextEncoder().encode(JSON.stringify(fbPayload));
+        const fbRes1 = await agent.handle(
+            new Request('http://localhost/api/internal/v1/ai-feedback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-webhook-signature': signAiUsagePayload(
+                        webhookSecret,
+                        fbRaw,
+                    ),
+                },
+                body: fbRaw,
+            }),
+            '127.0.0.1',
+        );
+        expect(fbRes1.status).toBe(201);
+
+        // Toggle vote up -> down updates existing row via unique (session_id, message_key).
+        const fbRaw2 = new TextEncoder().encode(
+            JSON.stringify({ ...fbPayload, rating: 'down' }),
+        );
+        const fbRes2 = await agent.handle(
+            new Request('http://localhost/api/internal/v1/ai-feedback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-webhook-signature': signAiUsagePayload(
+                        webhookSecret,
+                        fbRaw2,
+                    ),
+                },
+                body: fbRaw2,
+            }),
+            '127.0.0.1',
+        );
+        expect(fbRes2.status).toBe(201);
+
+        const fbSummaryRes = await call(
+            `/api/v1/ai-feedback?tenant_id=${encodeURIComponent(payload.tenant_id)}`,
+            { cookie },
+        );
+        expect(fbSummaryRes.status).toBe(200);
+        const fbSummary = (await fbSummaryRes.json()) as {
+            thumbs_up: number;
+            thumbs_down: number;
+            total_feedback: number;
+            satisfaction_pct: number | null;
+            items: { rating: string; user_name: string | null }[];
+        };
+        expect(fbSummary.total_feedback).toBe(1);
+        expect(fbSummary.thumbs_up).toBe(0);
+        expect(fbSummary.thumbs_down).toBe(1);
+        expect(fbSummary.satisfaction_pct).toBe(0);
+        expect(fbSummary.items[0]).toMatchObject({
+            rating: 'down',
+            user_name: 'Sinta',
+        });
     });
 });

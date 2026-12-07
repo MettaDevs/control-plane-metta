@@ -30,6 +30,30 @@ export const aiUsageQuerySchema = z.object({
     environment_id: z.string().min(1).max(120).optional(),
 });
 
+export const aiFeedbackRatingSchema = z.enum(['up', 'down']);
+
+export const aiFeedbackRecordSchema = z.object({
+    session_id: z.string().min(1).max(120),
+    message_key: z.string().min(1).max(60),
+    rating: aiFeedbackRatingSchema,
+    tenant_id: z.string().min(1).max(120).nullable().optional(),
+    environment_id: z.string().min(1).max(120).nullable().optional(),
+    user_id: z.string().min(1).max(120).nullable().optional(),
+    user_name: z.string().min(1).max(255).nullable().optional(),
+    model: z.string().min(1).max(160),
+    prompt_text: z.string().max(4000).nullable().optional(),
+    assistant_text: z.string().max(8000).nullable().optional(),
+    screen_path: z.string().max(255).nullable().optional(),
+});
+
+export type AiFeedbackRecordInput = z.output<typeof aiFeedbackRecordSchema>;
+
+export const aiFeedbackQuerySchema = z.object({
+    tenant_id: z.string().min(1).max(120).optional(),
+    rating: aiFeedbackRatingSchema.optional(),
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+
 export function signAiUsagePayload(secret: string, body: Uint8Array): string {
     const digest = createHmac('sha256', secret).update(body).digest('hex');
     return `sha256=${digest}`;

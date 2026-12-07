@@ -20,10 +20,15 @@ function AiUsagePage(): ReactNode {
     const { data } = useSuspenseQuery(
         orpc.getAiUsageSummary.queryOptions({ input: {} }),
     );
+    const { data: feedback } = useSuspenseQuery(
+        orpc.getAiFeedbackSummary.queryOptions({ input: { limit: 50 } }),
+    );
 
     return (
-        <ListPageLayout header={<RecordActionBar title="Penggunaan AI" />}>
-            <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <ListPageLayout
+            header={<RecordActionBar title="Penggunaan & Evaluasi AI" />}
+        >
+            <div className="mb-4 grid gap-3 sm:grid-cols-4">
                 <Card>
                     <CardContent className="pt-4">
                         <div className="text-xs text-muted-foreground">
@@ -51,6 +56,24 @@ function AiUsagePage(): ReactNode {
                         </div>
                         <div className="mt-1 text-2xl font-semibold tabular-nums">
                             {formatUsd(data.total_raw_cost_usd)}
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="pt-4">
+                        <div className="text-xs text-muted-foreground">
+                            Evaluasi CoMetta (👍 / 👎)
+                        </div>
+                        <div className="mt-1 flex items-baseline gap-2 text-2xl font-semibold tabular-nums">
+                            <span>
+                                {formatNumber(feedback.thumbs_up)} /{' '}
+                                {formatNumber(feedback.thumbs_down)}
+                            </span>
+                            {feedback.satisfaction_pct !== null && (
+                                <span className="text-xs font-normal text-muted-foreground">
+                                    ({feedback.satisfaction_pct}% puas)
+                                </span>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
@@ -163,6 +186,102 @@ function AiUsagePage(): ReactNode {
                     },
                 ]}
             />
+            <div className="mt-6 space-y-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                    Evaluasi Respons CoMetta Terbaru
+                </h2>
+                <DataTable
+                    data={feedback.items}
+                    getRowKey={(row) => row.id}
+                    emptyMessage="Belum ada evaluasi thumbs up atau thumbs down dari pengguna."
+                    columns={[
+                        {
+                            id: 'rating',
+                            header: 'Nilai',
+                            cell: (row) => (
+                                <Badge
+                                    variant={
+                                        row.rating === 'up'
+                                            ? 'secondary'
+                                            : 'destructive'
+                                    }
+                                >
+                                    {row.rating === 'up'
+                                        ? '👍 Baik'
+                                        : '👎 Kurang'}
+                                </Badge>
+                            ),
+                            minWidth: 100,
+                        },
+                        {
+                            id: 'tenant_id',
+                            header: 'Tenant',
+                            cell: (row) => (
+                                <DataTableText>
+                                    {row.tenant_id ?? '-'}
+                                </DataTableText>
+                            ),
+                            minWidth: 140,
+                        },
+                        {
+                            id: 'user_name',
+                            header: 'Pengguna',
+                            cell: (row) => (
+                                <DataTableText>
+                                    {row.user_name ?? row.user_id ?? '-'}
+                                </DataTableText>
+                            ),
+                            minWidth: 120,
+                        },
+                        {
+                            id: 'screen_path',
+                            header: 'Halaman',
+                            cell: (row) => (
+                                <DataTableText>
+                                    {row.screen_path ?? '-'}
+                                </DataTableText>
+                            ),
+                            minWidth: 140,
+                        },
+                        {
+                            id: 'model',
+                            header: 'Model',
+                            cell: (row) => (
+                                <DataTableText>{row.model}</DataTableText>
+                            ),
+                            minWidth: 150,
+                        },
+                        {
+                            id: 'prompt_text',
+                            header: 'Pertanyaan',
+                            cell: (row) => (
+                                <DataTableText>
+                                    {row.prompt_text ?? '-'}
+                                </DataTableText>
+                            ),
+                            minWidth: 200,
+                        },
+                        {
+                            id: 'assistant_text',
+                            header: 'Jawaban CoMetta',
+                            cell: (row) => (
+                                <DataTableText>
+                                    {row.assistant_text ?? '-'}
+                                </DataTableText>
+                            ),
+                            minWidth: 240,
+                        },
+                        {
+                            id: 'updated_at',
+                            header: 'Waktu',
+                            cell: (row) => (
+                                <DataTableText>{row.updated_at}</DataTableText>
+                            ),
+                            minWidth: 140,
+                        },
+                    ]}
+                />
+            </div>
         </ListPageLayout>
     );
 }
